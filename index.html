@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Management Simulator — Group 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --panel: #0f1629;
+    --card: #141c35;
+    --border: #1e2d55;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --accent3: #8b5cf6;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --free: #1e2d55;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Exo 2', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--display);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 20% 0%, rgba(59,130,246,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(139,92,246,0.06) 0%, transparent 60%);
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0f1629 0%, #0a0e1a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .logo {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.05em; }
+  .logo-text p { font-size: 0.7rem; color: var(--muted); font-family: var(--mono); letter-spacing: 0.1em; }
+  .badge {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white; padding: 5px 14px; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;
+  }
+
+  /* TABS */
+  .tab-bar {
+    display: flex; gap: 0;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+  }
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--muted);
+    padding: 14px 24px;
+    font-family: var(--display);
+    font-size: 0.85rem; font-weight: 600;
+    letter-spacing: 0.05em;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* MAIN LAYOUT */
+  .simulator-layout {
+    display: none;
+    grid-template-columns: 320px 1fr;
+    gap: 0;
+    height: calc(100vh - 115px);
+  }
+  .simulator-layout.active { display: grid; }
+
+  /* LEFT PANEL */
+  .left-panel {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 24px;
+    overflow-y: auto;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  .form-section h3 {
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em;
+    color: var(--accent2); text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .form-section h3::before {
+    content: ''; width: 3px; height: 12px;
+    background: var(--accent2); border-radius: 2px;
+  }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block; font-size: 0.72rem; color: var(--muted);
+    margin-bottom: 5px; font-family: var(--mono);
+  }
+  .field input, .field select {
+    width: 100%; background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px; padding: 9px 12px;
+    color: var(--text); font-family: var(--mono); font-size: 0.82rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select option { background: var(--card); }
+  .row-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-group { display: flex; gap: 8px; margin-top: 6px; }
+  .btn-simulate {
+    flex: 1; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 8px; padding: 11px;
+    color: white; font-family: var(--display); font-weight: 700;
+    font-size: 0.85rem; cursor: pointer; letter-spacing: 0.05em;
+    transition: opacity 0.2s;
+  }
+  .btn-simulate:hover { opacity: 0.85; }
+  .btn-clear {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 18px;
+    color: var(--muted); font-family: var(--display); font-weight: 600;
+    font-size: 0.85rem; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-clear:hover { color: var(--text); border-color: var(--muted); }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    overflow-y: auto;
+    padding: 28px 32px;
+    background: var(--bg);
+  }
+  .right-panel h2 {
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .right-panel h2 span {
+    color: var(--accent); font-size: 1rem; font-weight: 900;
+    letter-spacing: 0.02em; text-transform: none;
+  }
+
+  /* GANTT CHART */
+  .gantt-wrap { margin-bottom: 28px; }
+  .gantt-title {
+    font-size: 0.7rem; color: var(--muted); letter-spacing: 0.1em;
+    text-transform: uppercase; font-weight: 700; margin-bottom: 10px;
+  }
+  .gantt-bar { display: flex; align-items: stretch; height: 46px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .gantt-seg {
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 0.78rem; font-weight: 700;
+    color: white; min-width: 30px; position: relative;
+    transition: filter 0.2s;
+  }
+  .gantt-seg:hover { filter: brightness(1.2); cursor: default; }
+  .gantt-timeline {
+    display: flex; margin-top: 4px; padding: 0 1px;
+  }
+  .gantt-tick {
+    font-family: var(--mono); font-size: 0.65rem; color: var(--muted);
+    text-align: left; flex: 1;
+  }
+
+  /* PROCESS ORDER */
+  .process-order { margin-bottom: 24px; }
+  .process-order-title {
+    font-size: 0.7rem; color: var(--muted); letter-spacing: 0.1em;
+    text-transform: uppercase; font-weight: 700; margin-bottom: 8px;
+  }
+  .process-order-val {
+    font-family: var(--mono); color: var(--accent2); font-size: 0.88rem;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 14px; display: inline-block;
+  }
+
+  /* JOB POOL */
+  .job-pool { margin-bottom: 24px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 14px;
+    font-family: var(--mono); font-size: 0.8rem;
+    color: var(--accent);
+  }
+
+  /* MEMORY TIMELINE TABLE */
+  .mem-table-wrap { overflow-x: auto; }
+  .mem-table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+  .mem-table th {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 8px 12px; font-family: var(--mono); font-size: 0.7rem;
+    color: var(--muted); text-align: center; letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .mem-table td {
+    border: 1px solid var(--border);
+    padding: 6px 8px; text-align: center;
+    font-family: var(--mono); font-size: 0.75rem;
+  }
+  .mem-table tr:hover td { background: rgba(59,130,246,0.04); }
+  .mem-cell {
+    border-radius: 5px; padding: 3px 8px;
+    font-weight: 700; display: inline-block; min-width: 50px;
+    font-size: 0.72rem; color: white;
+  }
+  .mem-cell.free {
+    background: var(--free); color: var(--muted);
+    font-weight: 400;
+  }
+  .td-time { color: var(--accent2); font-weight: 700; }
+  .td-ef { color: var(--yellow); }
+  .td-mup { color: var(--green); }
+  .td-out { color: var(--red); font-size: 0.7rem; }
+
+  /* JOB ALLOCATION TABLE */
+  .alloc-table {
+    width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-bottom: 28px;
+  }
+  .alloc-table th {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 8px 14px; font-family: var(--mono); font-size: 0.7rem;
+    color: var(--muted); text-align: center; letter-spacing: 0.06em;
+  }
+  .alloc-table td {
+    border: 1px solid var(--border); padding: 7px 10px;
+    text-align: center; font-family: var(--mono); font-size: 0.75rem;
+  }
+  .alloc-row-label {
+    background: var(--card); font-weight: 700; color: var(--accent2); font-size: 0.72rem;
+  }
+  .algo-badge {
+    background: var(--accent3); color: white;
+    border-radius: 4px; padding: 2px 8px; font-size: 0.7rem; font-weight: 700;
+  }
+
+  /* PLACEHOLDER */
+  .placeholder {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 70%; gap: 16px; color: var(--muted); text-align: center;
+  }
+  .placeholder-icon { font-size: 3rem; opacity: 0.3; }
+  .placeholder p { font-size: 0.85rem; max-width: 260px; line-height: 1.6; }
+
+  /* COLORS for processes */
+  .c0 { background: #3b82f6; }
+  .c1 { background: #8b5cf6; }
+  .c2 { background: #06b6d4; }
+  .c3 { background: #f59e0b; }
+  .c4 { background: #10b981; }
+  .c5 { background: #ef4444; }
+  .c6 { background: #ec4899; }
+  .c7 { background: #84cc16; }
+
+  .section-divider {
+    border: none; border-top: 1px solid var(--border); margin: 4px 0 16px;
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--panel); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  .info-row {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .info-chip {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 14px;
+    font-family: var(--mono); font-size: 0.72rem;
+  }
+  .info-chip span { color: var(--muted); }
+  .info-chip strong { color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🧠</div>
+    <div class="logo-text">
+      <h1>Memory Management Simulator</h1>
+      <p>FIXED PARTITION · VARIABLE PARTITION · JOB ALLOCATION</p>
+    </div>
+  </div>
+  <div class="badge">GROUP 2</div>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('fixed')">Fixed Partition</button>
+  <button class="tab-btn" onclick="switchTab('variable')">Variable Partition</button>
+  <button class="tab-btn" onclick="switchTab('joballoc')">Job Allocation</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ FIXED PARTITION -->
+<div id="tab-fixed" class="simulator-layout active">
+  <div class="left-panel">
+    <div class="form-section">
+      <h3>Process Info</h3>
+      <div class="field">
+        <label>Process Names (comma-separated)</label>
+        <input id="fp-names" type="text" placeholder="e.g. A,B,C,D,E" value="A,B,C,D,E">
+      </div>
+      <div class="field">
+        <label>Arrival Times (comma-separated)</label>
+        <input id="fp-at" type="text" placeholder="0,1,1,2,3" value="0,1,1,2,3">
+      </div>
+      <div class="field">
+        <label>Burst Times (comma-separated)</label>
+        <input id="fp-bt" type="text" placeholder="5,2,6,8,7" value="5,2,6,8,7">
+      </div>
+      <div class="field">
+        <label>Memory Required / MR (comma-separated)</label>
+        <input id="fp-mr" type="text" placeholder="10,4,9,7,5" value="10,4,9,7,5">
+      </div>
+      <div class="field">
+        <label>Priorities (comma-separated, 1=highest)</label>
+        <input id="fp-pri" type="text" placeholder="4,3,2,5,1" value="4,3,2,5,1">
+      </div>
+    </div>
+    <hr class="section-divider">
+    <div class="form-section">
+      <h3>Memory Setup</h3>
+      <div class="field">
+        <label>User Space / Partitions (comma-separated)</label>
+        <input id="fp-parts" type="text" placeholder="12,6,6,6" value="12,6,6,6">
+      </div>
+      <div class="row-fields">
+        <div class="field">
+          <label>CPU Algorithm</label>
+          <select id="fp-cpu">
+            <option value="FCFS">FCFS</option>
+            <option value="SJF">SJF</option>
+            <option value="NPP" selected>NPP</option>
+            <option value="PP">PP</option>
+            <option value="RR">RR</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Allocation Strategy</label>
+          <select id="fp-alloc">
+            <option value="FF" selected>FF</option>
+            <option value="NF">NF</option>
+            <option value="BF">BF</option>
+            <option value="WF">WF</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" id="fp-rr-field" style="display:none">
+        <label>RR Quantum</label>
+        <input id="fp-quantum" type="number" value="2" min="1">
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn-simulate" onclick="runFixed()">▶ Simulate</button>
+      <button class="btn-clear" onclick="clearFixed()">Clear</button>
+    </div>
+  </div>
+  <div class="right-panel" id="fp-output">
+    <div class="placeholder">
+      <div class="placeholder-icon">⚙️</div>
+      <p>Configure your process and memory parameters, then click <strong>Simulate</strong> to run the Fixed Partition simulation.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ VARIABLE PARTITION -->
+<div id="tab-variable" class="simulator-layout">
+  <div class="left-panel">
+    <div class="form-section">
+      <h3>Process Info</h3>
+      <div class="field">
+        <label>Process Names (comma-separated)</label>
+        <input id="vp-names" type="text" placeholder="e.g. A,B,C,D" value="A,B,C,D">
+      </div>
+      <div class="field">
+        <label>Arrival Times (comma-separated)</label>
+        <input id="vp-at" type="text" placeholder="0,3,4,7" value="0,3,4,7">
+      </div>
+      <div class="field">
+        <label>Burst Times (comma-separated)</label>
+        <input id="vp-bt" type="text" placeholder="6,8,4,5" value="6,8,4,5">
+      </div>
+      <div class="field">
+        <label>Memory References / MR (comma-separated)</label>
+        <input id="vp-mr" type="text" placeholder="9,5,8,7" value="9,5,8,7">
+      </div>
+      <div class="field">
+        <label>Priorities (optional)</label>
+        <input id="vp-pri" type="text" placeholder="e.g. 1,2,3">
+      </div>
+    </div>
+    <hr class="section-divider">
+    <div class="form-section">
+      <h3>Memory Setup</h3>
+      <div class="field">
+        <label>Total Memory Space</label>
+        <input id="vp-total" type="number" value="20" min="1">
+      </div>
+      <div class="row-fields">
+        <div class="field">
+          <label>CPU Algorithm</label>
+          <select id="vp-cpu">
+            <option value="FCFS">FCFS</option>
+            <option value="SJF" selected>SJF</option>
+            <option value="NPP">NPP</option>
+            <option value="PP">PP</option>
+            <option value="RR">RR</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>RR Quantum</label>
+          <input id="vp-quantum" type="number" value="2" min="1">
+        </div>
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn-simulate" onclick="runVariable()">▶ Simulate</button>
+      <button class="btn-clear" onclick="clearVariable()">Clear</button>
+    </div>
+  </div>
+  <div class="right-panel" id="vp-output">
+    <div class="placeholder">
+      <div class="placeholder-icon">🔲</div>
+      <p>Configure your process and memory parameters, then click <strong>Simulate</strong> to run the Variable Partition simulation.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ JOB ALLOCATION -->
+<div id="tab-joballoc" class="simulator-layout">
+  <div class="left-panel">
+    <div class="form-section">
+      <h3>Job Pool</h3>
+      <div class="field">
+        <label>Job Sizes (comma-separated)</label>
+        <input id="ja-jobs" type="text" placeholder="13,5,3,11,8,7,2,9" value="13,5,3,11,8,7,2,9">
+      </div>
+      <div class="field">
+        <label>Job Names (optional)</label>
+        <input id="ja-names" type="text" placeholder="A,B,C,D,E,F,G,H">
+      </div>
+    </div>
+    <hr class="section-divider">
+    <div class="form-section">
+      <h3>Partitions</h3>
+      <div class="field">
+        <label>Partition Sizes (comma-separated)</label>
+        <input id="ja-parts" type="text" placeholder="12,4,6,3,10,15" value="12,4,6,3,10,15">
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn-simulate" onclick="runJobAlloc()">▶ Simulate</button>
+      <button class="btn-clear" onclick="clearJobAlloc()">Clear</button>
+    </div>
+  </div>
+  <div class="right-panel" id="ja-output">
+    <div class="placeholder">
+      <div class="placeholder-icon">📦</div>
+      <p>Enter job sizes and partition sizes, then click <strong>Simulate</strong> to see FF, NF, BF, WF allocation results.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════
+const COLORS = ['#3b82f6','#8b5cf6','#06b6d4','#f59e0b','#10b981','#ef4444','#ec4899','#84cc16','#f97316','#14b8a6'];
+const CCLASS = ['c0','c1','c2','c3','c4','c5','c6','c7'];
+function parse(str) { return str.split(',').map(s=>s.trim()).filter(Boolean); }
+function parseNums(str) { return parse(str).map(Number); }
+function pct(v,t){ return t>0?Math.round(v/t*100):0; }
+
+function switchTab(name) {
+  document.querySelectorAll('.simulator-layout').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+document.getElementById('fp-cpu').addEventListener('change', function(){
+  document.getElementById('fp-rr-field').style.display = this.value==='RR'?'block':'none';
+});
+
+// ══════════════════════════════════════════════════════════
+// CPU SCHEDULING (shared)
+// ══════════════════════════════════════════════════════════
+function schedule(procs, algo, quantum) {
+  // procs: [{id, name, at, bt, pri}]
+  let n = procs.length;
+  let remaining = procs.map(p=>p.bt);
+  let done = new Array(n).fill(false);
+  let time = 0, finished = 0;
+  let order = []; // [{name, start, end}]
+  let ft = new Array(n).fill(0);
+  let lastPart = -1; // for NF-like round robin index
+
+  if (algo === 'FCFS') {
+    let sorted = [...procs].sort((a,b)=>a.at-b.at);
+    let t = 0;
+    for (let p of sorted) {
+      if (t < p.at) t = p.at;
+      order.push({idx: p.idx, name: p.name, start: t, end: t+p.bt});
+      ft[p.idx] = t + p.bt;
+      t += p.bt;
+    }
+  } else if (algo === 'SJF') {
+    // Non-preemptive SJF
+    let pool = procs.map((p,i)=>({...p, idx:p.idx}));
+    let t = 0, done2 = new Array(n).fill(false);
+    let doneCount = 0;
+    while(doneCount < n){
+      let avail = pool.filter(p=>!done2[p.idx] && p.at<=t);
+      if(avail.length===0){ t++; continue; }
+      avail.sort((a,b)=>a.bt-b.bt||(a.at-b.at));
+      let p = avail[0];
+      order.push({idx:p.idx, name:p.name, start:t, end:t+p.bt});
+      ft[p.idx]=t+p.bt; t+=p.bt; done2[p.idx]=true; doneCount++;
+    }
+  } else if (algo === 'NPP') {
+    // Non-preemptive Priority (lower = higher priority)
+    let pool = procs.map(p=>({...p}));
+    let t=0, done2=new Array(n).fill(false), doneCount=0;
+    while(doneCount<n){
+      let avail=pool.filter(p=>!done2[p.idx]&&p.at<=t);
+      if(avail.length===0){t++;continue;}
+      avail.sort((a,b)=>a.pri-b.pri||(a.at-b.at));
+      let p=avail[0];
+      order.push({idx:p.idx,name:p.name,start:t,end:t+p.bt});
+      ft[p.idx]=t+p.bt; t+=p.bt; done2[p.idx]=true; doneCount++;
+    }
+  } else if (algo === 'PP') {
+    // Preemptive Priority
+    let rem=[...procs.map(p=>p.bt)];
+    let t=0, doneCount=0;
+    let prev=-1;
+    let segStart=0;
+    while(doneCount<n){
+      let avail=procs.filter((p,i)=>rem[i]>0&&p.at<=t);
+      if(avail.length===0){t++;continue;}
+      avail.sort((a,b)=>a.pri-b.pri);
+      let p=avail[0], i=p.idx;
+      if(prev!==i){
+        if(prev>=0&&order.length>0) order[order.length-1].end=t;
+        order.push({idx:i,name:p.name,start:t,end:t+1});
+        prev=i;
+      }
+      rem[i]--;
+      if(rem[i]===0){ft[i]=t+1;doneCount++;order[order.length-1].end=t+1;prev=-1;}
+      t++;
+    }
+  } else if (algo === 'RR') {
+    let q=quantum||2;
+    let rem=[...procs.map(p=>p.bt)];
+    let t=0, queue=[], enqueued=new Array(n).fill(false);
+    let check=()=>procs.forEach((p,i)=>{if(!enqueued[i]&&p.at<=t){queue.push(i);enqueued[i]=true;}});
+    check();
+    while(queue.length>0){
+      let i=queue.shift();
+      let run=Math.min(q,rem[i]);
+      order.push({idx:i,name:procs[i].name,start:t,end:t+run});
+      t+=run; rem[i]-=run;
+      check();
+      if(rem[i]>0) queue.push(i);
+      else ft[i]=t;
+    }
+  }
+  // merge consecutive same process
+  let merged=[];
+  for(let seg of order){
+    if(merged.length>0&&merged[merged.length-1].idx===seg.idx&&merged[merged.length-1].end===seg.start)
+      merged[merged.length-1].end=seg.end;
+    else merged.push({...seg});
+  }
+  return {order: merged, ft};
+}
+
+// ══════════════════════════════════════════════════════════
+// MEMORY ALLOCATION — partition-based
+// ══════════════════════════════════════════════════════════
+function allocate(mr, partitions, strategy) {
+  // returns partition index (0-based) or -1
+  let sz=[...partitions];
+  switch(strategy){
+    case 'FF': for(let i=0;i<sz.length;i++) if(sz[i]>=mr) return i; return -1;
+    case 'NF': {
+      // next fit from last used — for single allocation reuse FF
+      for(let i=0;i<sz.length;i++) if(sz[i]>=mr) return i; return -1;
+    }
+    case 'BF': {
+      let best=-1,bestSz=Infinity;
+      for(let i=0;i<sz.length;i++) if(sz[i]>=mr&&sz[i]<bestSz){best=i;bestSz=sz[i];}
+      return best;
+    }
+    case 'WF': {
+      let worst=-1,worstSz=-1;
+      for(let i=0;i<sz.length;i++) if(sz[i]>=mr&&sz[i]>worstSz){worst=i;worstSz=sz[i];}
+      return worst;
+    }
+  }
+  return -1;
+}
+
+// ══════════════════════════════════════════════════════════
+// GANTT CHART BUILDER
+// ══════════════════════════════════════════════════════════
+function buildGantt(order, nameToIdx) {
+  if (!order.length) return '<p style="color:var(--muted)">No processes scheduled.</p>';
+  let totalTime = order[order.length-1].end;
+  let html = '<div class="gantt-bar">';
+  for (let seg of order) {
+    let pct = Math.max(2, (seg.end-seg.start)/totalTime*100);
+    let ci = nameToIdx[seg.name] % COLORS.length;
+    html += `<div class="gantt-seg" style="background:${COLORS[ci]};width:${pct}%" title="${seg.name}: ${seg.start}–${seg.end}">${seg.name}</div>`;
+  }
+  html += '</div>';
+  // timeline ticks
+  let ticks = new Set([0]);
+  order.forEach(s=>{ticks.add(s.start);ticks.add(s.end);});
+  let tickArr = [...ticks].sort((a,b)=>a-b);
+  html += '<div class="gantt-timeline">';
+  for (let i=0;i<tickArr.length;i++){
+    let flex = i<tickArr.length-1?(tickArr[i+1]-tickArr[i])/totalTime*100:0;
+    html += `<div class="gantt-tick" style="flex:${Math.max(2,flex)}">${tickArr[i]}</div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+// ══════════════════════════════════════════════════════════
+// FIXED PARTITION SIMULATOR
+// ══════════════════════════════════════════════════════════
+function runFixed() {
+  let names = parse(document.getElementById('fp-names').value);
+  let at = parseNums(document.getElementById('fp-at').value);
+  let bt = parseNums(document.getElementById('fp-bt').value);
+  let mr = parseNums(document.getElementById('fp-mr').value);
+  let pri = parseNums(document.getElementById('fp-pri').value);
+  let parts = parseNums(document.getElementById('fp-parts').value);
+  let cpuAlgo = document.getElementById('fp-cpu').value;
+  let allocStrat = document.getElementById('fp-alloc').value;
+  let quantum = parseInt(document.getElementById('fp-quantum').value)||2;
+  let n = names.length;
+  if(!n||at.length<n||bt.length<n||mr.length<n) { alert('Please fill all process fields correctly.'); return; }
+  while(pri.length<n) pri.push(n+1);
+
+  let procs = names.map((nm,i)=>({idx:i,name:nm,at:at[i],bt:bt[i],mr:mr[i],pri:pri[i]||n+1}));
+  let nameToIdx = {}; names.forEach((nm,i)=>nameToIdx[nm]=i);
+
+  // CPU scheduling
+  let {order, ft} = schedule(procs, cpuAlgo, quantum);
+
+  // Determine process execution order
+  let procOrder = [];
+  let seen = new Set();
+  for (let s of order) { if(!seen.has(s.name)){procOrder.push(s.name);seen.add(s.name);} }
+
+  // Build memory timeline
+  // At each time event, show current partition states
+  let events = new Set([0]);
+  order.forEach(s=>{events.add(s.start);events.add(s.end);});
+  let eventArr = [...events].sort((a,b)=>a-b);
+
+  // State: which process occupies which partition
+  // partState[p] = {procIdx or -1, remaining}
+  let partState = parts.map(sz=>({proc:-1, sz}));
+
+  // timeline rows
+  let rows = [];
+  let totalEF=0, totalMU=0, rowCount=0;
+  let outProcs = new Set();
+
+  for (let t of eventArr) {
+    // release finished processes
+    partState.forEach(ps=>{
+      if(ps.proc>=0 && ft[ps.proc]<=t){ ps.proc=-1; }
+    });
+    // try to load processes that start at this time
+    let starting = order.filter(s=>s.start===t);
+    for (let seg of starting) {
+      let idx = seg.idx;
+      // already in memory?
+      if(partState.some(ps=>ps.proc===idx)) continue;
+      let pi = allocate(procs[idx].mr, parts, allocStrat);
+      if(pi>=0) {
+        // use a fresh slot — find best matching free partition
+        let freeParts = parts.map((sz,i)=>({sz,i})).filter(p=>partState[p.i].proc===-1);
+        let chosen = -1;
+        if(allocStrat==='FF') { for(let fp of freeParts){if(parts[fp.i]>=procs[idx].mr){chosen=fp.i;break;}}}
+        else if(allocStrat==='NF') { for(let fp of freeParts){if(parts[fp.i]>=procs[idx].mr){chosen=fp.i;break;}}}
+        else if(allocStrat==='BF') {
+          let best=-1,bs=Infinity;
+          freeParts.forEach(fp=>{if(parts[fp.i]>=procs[idx].mr&&parts[fp.i]<bs){best=fp.i;bs=parts[fp.i];}});
+          chosen=best;
+        } else if(allocStrat==='WF'){
+          let worst=-1,ws=-1;
+          freeParts.forEach(fp=>{if(parts[fp.i]>=procs[idx].mr&&parts[fp.i]>ws){worst=fp.i;ws=parts[fp.i];}});
+          chosen=worst;
+        }
+        if(chosen>=0) partState[chosen].proc=idx;
+        else outProcs.add(procs[idx].name);
+      } else {
+        outProcs.add(procs[idx].name);
+      }
+    }
+
+    // snapshot row
+    let occupied = partState.filter(ps=>ps.proc>=0).length;
+    let ef = partState.filter(ps=>ps.proc>=0).reduce((s,ps)=>s+(ps.sz-procs[ps.proc].mr),0);
+    let usedMem = partState.filter(ps=>ps.proc>=0).reduce((s,ps)=>s+ps.sz,0);
+    let totalMem = parts.reduce((a,b)=>a+b,0);
+    let mu = pct(usedMem, totalMem);
+    totalEF+=ef; totalMU+=mu; rowCount++;
+
+    rows.push({t, state:[...partState.map(ps=>({...ps}))], ef, mu, out:''});
+  }
+
+  // render
+  let out = document.getElementById('fp-output');
+  let infoHtml = `
+    <div class="info-row">
+      <div class="info-chip"><span>CPU Algo: </span><strong>${cpuAlgo}</strong></div>
+      <div class="info-chip"><span>Alloc Strategy: </span><strong>${allocStrat}</strong></div>
+      <div class="info-chip"><span>Partitions: </span><strong>${parts.join(', ')}</strong></div>
+      <div class="info-chip"><span>Memory Mgmt: </span><strong>Multiple Fixed Partition</strong></div>
+    </div>`;
+
+  let ganttHtml = `<div class="gantt-wrap"><div class="gantt-title">GANTT CHART</div>${buildGantt(order,nameToIdx)}</div>`;
+  let poHtml = `<div class="process-order"><div class="process-order-title">PROCESS ORDER</div><div class="process-order-val">${procOrder.join(' → ')}</div></div>`;
+
+  // memory timeline table
+  let thParts = parts.map((sz,i)=>`<th>${sz}</th>`).join('');
+  let tableHtml = `<div style="margin-bottom:8px;font-size:0.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:700;">MEMORY TIMELINE</div>
+  <div class="mem-table-wrap"><table class="mem-table">
+  <thead><tr><th>Time</th>${thParts}<th>EF</th><th>MU%</th><th>Out</th></tr></thead><tbody>`;
+
+  rows.forEach(row=>{
+    let cells = row.state.map((ps,pi)=>{
+      if(ps.proc>=0){
+        let ci=ps.proc%COLORS.length;
+        return `<td><span class="mem-cell" style="background:${COLORS[ci]}">${procs[ps.proc].name}(${procs[ps.proc].mr})</span></td>`;
+      } else {
+        return `<td><span class="mem-cell free">Free</span></td>`;
+      }
+    }).join('');
+    let outSet = order.filter(s=>s.start===row.t).map(s=>procs[s.idx].name).filter(nm=>outProcs.has(nm));
+    tableHtml += `<tr><td class="td-time">${row.t}</td>${cells}<td class="td-ef">${row.ef}</td><td class="td-mup">${row.mu}%</td><td class="td-out">${outSet.join(', ')}</td></tr>`;
+  });
+  tableHtml += '</tbody></table></div>';
+
+  out.innerHTML = infoHtml + ganttHtml + poHtml + tableHtml;
+}
+
+function clearFixed() {
+  document.getElementById('fp-names').value='';
+  document.getElementById('fp-at').value='';
+  document.getElementById('fp-bt').value='';
+  document.getElementById('fp-mr').value='';
+  document.getElementById('fp-pri').value='';
+  document.getElementById('fp-parts').value='';
+  document.getElementById('fp-output').innerHTML=`<div class="placeholder"><div class="placeholder-icon">⚙️</div><p>Configure your process and memory parameters, then click <strong>Simulate</strong>.</p></div>`;
+}
+
+// ══════════════════════════════════════════════════════════
+// VARIABLE PARTITION SIMULATOR
+// ══════════════════════════════════════════════════════════
+function runVariable() {
+  let names = parse(document.getElementById('vp-names').value);
+  let at = parseNums(document.getElementById('vp-at').value);
+  let bt = parseNums(document.getElementById('vp-bt').value);
+  let mr = parseNums(document.getElementById('vp-mr').value);
+  let priRaw = document.getElementById('vp-pri').value.trim();
+  let pri = priRaw ? parseNums(priRaw) : names.map((_,i)=>i+1);
+  let totalMem = parseInt(document.getElementById('vp-total').value)||20;
+  let cpuAlgo = document.getElementById('vp-cpu').value;
+  let quantum = parseInt(document.getElementById('vp-quantum').value)||2;
+  let n = names.length;
+  if(!n||at.length<n||bt.length<n||mr.length<n) { alert('Please fill all fields correctly.'); return; }
+  while(pri.length<n) pri.push(n+1);
+
+  let procs = names.map((nm,i)=>({idx:i,name:nm,at:at[i],bt:bt[i],mr:mr[i],pri:pri[i]}));
+  let nameToIdx = {}; names.forEach((nm,i)=>nameToIdx[nm]=i);
+
+  let {order, ft} = schedule(procs, cpuAlgo, quantum);
+  let procOrder = [];
+  let seen = new Set();
+  for (let s of order){if(!seen.has(s.name)){procOrder.push(s.name);seen.add(s.name);}}
+
+  // Variable partition: memory is a flat space, processes occupy contiguous blocks
+  // segments: [{proc: idx or -1 (free), size}]
+  let events = new Set([0]);
+  order.forEach(s=>{events.add(s.start);events.add(s.end);});
+  let eventArr = [...events].sort((a,b)=>a-b);
+
+  let rows = [];
+  // Track which processes are in memory: {procIdx: allocatedSize}
+  let inMemory = {}; // procIdx -> size
+  let usedMem = 0;
+  let outProcs = new Set();
+
+  for (let t of eventArr) {
+    // release finished
+    Object.keys(inMemory).forEach(pidx=>{
+      if(ft[parseInt(pidx)]<=t){ usedMem-=inMemory[pidx]; delete inMemory[pidx]; }
+    });
+    // load starting processes
+    let starting = order.filter(s=>s.start===t);
+    for (let seg of starting) {
+      let idx = seg.idx;
+      if(idx in inMemory) continue; // already loaded
+      let needed = procs[idx].mr;
+      let free = totalMem - usedMem;
+      if(needed<=free){ inMemory[idx]=needed; usedMem+=needed; }
+      else outProcs.add(procs[idx].name);
+    }
+
+    // build visual memory layout: inMemory processes + free
+    let used = Object.keys(inMemory).map(i=>parseInt(i));
+    let usedTotal = used.reduce((s,i)=>s+procs[i].mr,0);
+    let freeSpace = totalMem - usedTotal;
+    let ef = freeSpace; // external fragmentation = unused
+    let mu = pct(usedTotal, totalMem);
+
+    rows.push({t, inMem:[...used], freeSpace, ef, mu});
+  }
+
+  // render
+  let out = document.getElementById('vp-output');
+  let infoHtml = `
+    <div class="info-row">
+      <div class="info-chip"><span>CPU Algo: </span><strong>${cpuAlgo}</strong></div>
+      <div class="info-chip"><span>Total Memory: </span><strong>${totalMem}</strong></div>
+      <div class="info-chip"><span>Memory Mgmt: </span><strong>Variable Partition</strong></div>
+    </div>`;
+
+  let ganttHtml = `<div class="gantt-wrap"><div class="gantt-title">GANTT CHART</div>${buildGantt(order,nameToIdx)}</div>`;
+  let poHtml = `<div class="process-order"><div class="process-order-title">PROCESS ORDER</div><div class="process-order-val">${procOrder.join(' → ')}</div></div>`;
+
+  let tableHtml = `<div style="margin-bottom:8px;font-size:0.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:700;">MEMORY TIMELINE</div>
+  <div class="mem-table-wrap"><table class="mem-table">
+  <thead><tr><th>Time</th><th colspan="${n+1}">${totalMem} (Memory Space)</th><th>EF</th><th>MU%</th><th>Out</th></tr></thead><tbody>`;
+
+  rows.forEach(row=>{
+    let cells = '';
+    row.inMem.forEach(pidx=>{
+      let ci=pidx%COLORS.length;
+      cells+=`<td><span class="mem-cell" style="background:${COLORS[ci]}">${procs[pidx].name}(${procs[pidx].mr})</span></td>`;
+    });
+    if(row.freeSpace>0) cells+=`<td><span class="mem-cell free">Free ${row.freeSpace}</span></td>`;
+    let outSet = order.filter(s=>s.start===row.t).map(s=>procs[s.idx].name).filter(nm=>outProcs.has(nm));
+    tableHtml+=`<tr><td class="td-time">${row.t}</td>${cells}<td class="td-ef">${row.ef}</td><td class="td-mup">${row.mu}%</td><td class="td-out">${outSet.join(', ')}</td></tr>`;
+  });
+  tableHtml+='</tbody></table></div>';
+  out.innerHTML = infoHtml+ganttHtml+poHtml+tableHtml;
+}
+
+function clearVariable() {
+  ['vp-names','vp-at','vp-bt','vp-mr','vp-pri'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('vp-output').innerHTML=`<div class="placeholder"><div class="placeholder-icon">🔲</div><p>Configure your process and memory parameters, then click <strong>Simulate</strong>.</p></div>`;
+}
+
+// ══════════════════════════════════════════════════════════
+// JOB ALLOCATION SIMULATOR (FF, NF, BF, WF)
+// ══════════════════════════════════════════════════════════
+function jobAllocOneAlgo(jobs, jobNames, parts, strat) {
+  // returns partitions array for each job
+  let partCopy = [...parts];
+  let result = jobs.map((_,i)=>({job:jobs[i], name:jobNames[i], part:-1}));
+  let nfPtr = 0;
+
+  for(let i=0;i<jobs.length;i++){
+    let sz=jobs[i];
+    let chosen=-1;
+    if(strat==='FF'){
+      for(let j=0;j<partCopy.length;j++) if(partCopy[j]>=sz){chosen=j;break;}
+    } else if(strat==='NF'){
+      for(let k=0;k<partCopy.length;k++){
+        let j=(nfPtr+k)%partCopy.length;
+        if(partCopy[j]>=sz){chosen=j;nfPtr=(j+1)%partCopy.length;break;}
+      }
+    } else if(strat==='BF'){
+      let best=-1,bs=Infinity;
+      for(let j=0;j<partCopy.length;j++) if(partCopy[j]>=sz&&partCopy[j]<bs){best=j;bs=partCopy[j];}
+      chosen=best;
+    } else if(strat==='WF'){
+      let worst=-1,ws=-1;
+      for(let j=0;j<partCopy.length;j++) if(partCopy[j]>=sz&&partCopy[j]>ws){worst=j;ws=partCopy[j];}
+      chosen=worst;
+    }
+    if(chosen>=0){
+      result[i].part=chosen;
+      partCopy[chosen]-=sz; // reduce remaining space
+    }
+  }
+  // calc metrics: EF = sum of leftover in used partitions, unallocated
+  let usedParts=new Set(result.filter(r=>r.part>=0).map(r=>r.part));
+  let ef=0;
+  partCopy.forEach((rem,j)=>{if(usedParts.has(j))ef+=rem;});
+  let outJobs=result.filter(r=>r.part<0).map(r=>r.name);
+  let totalUsed=result.filter(r=>r.part>=0).reduce((s,r)=>s+r.job,0);
+  let totalPart=parts.reduce((a,b)=>a+b,0);
+  let mu=pct(totalUsed,totalPart);
+  return {result, ef, mu, outJobs};
+}
+
+function runJobAlloc() {
+  let jobs = parseNums(document.getElementById('ja-jobs').value);
+  let namesRaw = document.getElementById('ja-names').value.trim();
+  let parts = parseNums(document.getElementById('ja-parts').value);
+  if(!jobs.length||!parts.length){alert('Please fill job sizes and partition sizes.');return;}
+  let jobNames = namesRaw ? parse(namesRaw) : jobs.map((_,i)=>`J${i+1}`);
+  while(jobNames.length<jobs.length) jobNames.push(`J${jobNames.length+1}`);
+
+  const algos = ['FF','NF','BF','WF'];
+  let out = document.getElementById('ja-output');
+
+  // Job pool tags
+  let poolHtml = `<div class="job-pool"><div style="font-size:.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin-bottom:8px;">JOB POOL</div><div class="tag-row">`;
+  jobs.forEach((sz,i)=>{
+    let ci=i%COLORS.length;
+    poolHtml+=`<span class="tag" style="color:${COLORS[ci]};border-color:${COLORS[ci]}40">${jobNames[i]}${sz}</span>`;
+  });
+  poolHtml+='</div></div>';
+
+  // Partitions header
+  let partTagsHtml = `<div class="job-pool"><div style="font-size:.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin-bottom:8px;">PARTITIONS</div>`;
+
+  // Table: rows = algo, cols = partitions
+  let thParts = parts.map(p=>`<th>${p}</th>`).join('');
+  let tableHtml = `<div class="mem-table-wrap"><table class="alloc-table">
+  <thead><tr><th>Algo</th>${thParts}<th>IF</th><th>EF</th><th>MU%</th><th>Out</th></tr></thead><tbody>`;
+
+  algos.forEach(algo=>{
+    let {result, ef, mu, outJobs} = jobAllocOneAlgo(jobs, jobNames, parts, algo);
+    // For each partition slot, show which job landed or Free
+    let partCells = new Array(parts.length).fill(null);
+    result.forEach(r=>{ if(r.part>=0) partCells[r.part]=(partCells[r.part]||[]); (partCells[r.part]=partCells[r.part]||[]).push(r); });
+
+    let cells = parts.map((sz,pi)=>{
+      let allocated = result.filter(r=>r.part===pi);
+      if(allocated.length===0) return `<td><span class="mem-cell free">Free</span></td>`;
+      return `<td>`+allocated.map(r=>{let ci=jobs.indexOf(r.job)%COLORS.length; return `<span class="mem-cell" style="background:${COLORS[ci]}">${r.name}${r.job}</span>`;}).join(' ')+`</td>`;
+    }).join('');
+
+    let usedParts = new Set(result.filter(r=>r.part>=0).map(r=>r.part));
+    let ifVal = parts.filter((_,j)=>!usedParts.has(j)).reduce((s,v)=>s+v,0);
+
+    tableHtml+=`<tr><td class="alloc-row-label"><span class="algo-badge">${algo}</span></td>${cells}<td class="td-time">${ifVal}</td><td class="td-ef">${ef}</td><td class="td-mup">${mu}%</td><td class="td-out">${outJobs.join(', ')}</td></tr>`;
+  });
+  tableHtml+='</tbody></table></div>';
+
+  out.innerHTML = poolHtml + tableHtml;
+}
+
+function clearJobAlloc() {
+  ['ja-jobs','ja-names','ja-parts'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ja-output').innerHTML=`<div class="placeholder"><div class="placeholder-icon">📦</div><p>Enter job sizes and partition sizes, then click <strong>Simulate</strong>.</p></div>`;
+}
+</script>
+</body>
+</html>
